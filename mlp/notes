@@ -1,0 +1,38 @@
+So,
+when weights and biases are randomly assigned,
+the loss is going to be very high initially and the first few steps will be focused on tackling that,
+instead of actual optimization of the gradients.
+
+So manually calculate and adjust the weights everytime? Not possible.
+
+So we let the weights be initialized randomly and adjust it manually? Again, highly impossible, as just multiplying with
+0.01 or something, as it would either lead to vanishing or exploding gradient. Why? Cuz the activation function has the tendency
+to squish.
+
+How handle it?
+
+Normalise the linear layers before going into the non-linear layers (activation layers).
+
+In the words of Gemini:
+
+    So, our first goal is to keep the inputs to the tanh layer (h_preact in the code) in that "sweet spot" around 0. The easiest way to do that is to initialize our weights (W1, b1) so that their output is a unit Gaussian distribution (mean 0, std 1), ensuring most values are between roughly -3 and 3.
+
+    ## The Problem: Internal Covariate Shift
+    This initial setup works for the first forward pass. But the moment training starts, a problem emerges called Internal Covariate Shift.
+
+    Here’s the mathematical chain of events:
+
+    In the first backward pass, the weights of the first layer (W1) are updated.
+
+    Because W1 has changed, the distribution of its output (h_preact) also changes. Maybe its mean is no longer 0 but is now 2.5, and its standard deviation is now 0.5 instead of 1.
+
+    The next layer (the tanh function) was expecting inputs centered around 0. It is now receiving inputs centered around 2.5. Most of these inputs will now fall into the flat, saturated region of the tanh curve.
+
+    As a result, the gradients for that layer will vanish, and learning will slow down or stop completely.
+
+    The core problem is that each layer is constantly trying to adapt to a moving target. The distribution of its inputs is always shifting as the preceding layers learn. This makes training unstable and slow.
+
+    ## The Solution: The Math of Batch Normalization
+    Batch Normalization is a layer that is inserted to solve this problem directly. It takes the pre-activations (h_preact) and says, "I don't care what your incoming distribution is, I will force you back to a stable distribution."
+
+Batch Normalization is a continuous correction that happens on every single forward pass during training.

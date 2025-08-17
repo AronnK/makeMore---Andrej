@@ -8,8 +8,7 @@ file_path = os.path.join(base_dir, 'names.txt')
 
 with open(file_path, 'r') as f:
     words = f.read().splitlines()
-words[:8]
-len(words)
+
 # build the vocabulary of characters and mappings to/from integers
 chars = sorted(list(set(''.join(words))))
 stoi = {s:i+1 for i,s in enumerate(chars)}
