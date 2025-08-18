@@ -36,3 +36,43 @@ In the words of Gemini:
     Batch Normalization is a layer that is inserted to solve this problem directly. It takes the pre-activations (h_preact) and says, "I don't care what your incoming distribution is, I will force you back to a stable distribution."
 
 Batch Normalization is a continuous correction that happens on every single forward pass during training.
+
+Side Effects of BN:
+
+    Normally, each example in each batch is independent of one another, the training happens smoothly.
+    Since BN introduces the concept of standard deviation, each example plays a role in each batch... The examples in each batch are now dependent on one another, and each example affects the training differently in each batch it is present in, introducing some entropy in
+    the training.
+
+    Tho it sounds like a bad thing, it is actually good as it prevents overfitting, i.e, doesn't fit an example to a batch completely...
+
+After normalizing, the Batch Norm layer immediately scales the result by a learnable parameter gamma (γ) and shifts it by another learnable parameter beta (β).
+
+y=γ×(normalized h)+β
+
+Why it's important:
+This is what gives Batch Norm its power. It doesn't just force all activations to have a mean of 0 and std dev of 1. It forces them to that stable state and then lets the network learn, via gamma and beta, what the optimal distribution for the next layer actually is. It provides both stability and flexibility.
+Without them, BN would rigidly force everything to mean=0, var=1, which might not be optimal.
+With them, BN says: “I’ll normalize, but I’ll also let the network choose its preferred mean/variance.”
+Example: if tanh works best with inputs mean=1, var=0.5, γ and β will learn that.
+
+hpreact = bngain \* (hpreact - bnmeani) / bnstdi + bnbias
+
+bngain = γ (scale), bnbias = β (shift)
+
+Forcing the input to every activation function to always be a perfect unit Gaussian (mean 0, standard deviation 1) is too restrictive.
+
+A perfect unit Gaussian might not be the optimal distribution for that specific layer to learn its task. Perhaps a particular tanh neuron would be more effective if its inputs were more spread out (had a higher standard deviation) or more concentrated (a lower standard deviation). By strictly normalizing, we take away the network's ability to control this.
+
+bnmean*running = 0.999 * bnmean*running + 0.001 * bnmeani, The Exponential Moving Average (EMA):
+
+    0.999 * bnmean_running (The Memory): This part says, "keep 99.9% of the old running average." It gives the average stability and ensures that it doesn't jump around wildly based on a single, potentially noisy, batch. It represents the accumulated history.
+
+    0.001 * bnmeani (The Update): This part says, "take 0.1% of the mean from the current batch and mix it in." This is how the average learns and slowly adapts over time. It's a small nudge in the direction of the most recent information.
+
+The 0.001 value is often related to a hyperparameter called momentum.
+
+A small momentum (like 0.001) means the average updates very slowly and is very smooth. This is good when your batch statistics are noisy (e.g., with a small batch size).
+
+A larger momentum (like 0.1) means the average updates faster and is more influenced by recent batches. This in code looks like:
+self.running_mean = (1 - self.momentum) _ self.running_mean + self.momentum _ xmean
+self.running_var = (1 - self.momentum) _ self.running_var + self.momentum _ xvar
